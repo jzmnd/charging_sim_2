@@ -9,9 +9,7 @@ include = ["src/", "LICENSE.md", "README.md"]
 edition = "2024"
 
 [dependencies]
-chrono = "0.4"
 csv = "1.4"
-env_logger = "0.11"
 log = "0.4"
 rand = "0.10"
 rand_distr = "0.6"
@@ -22,3 +20,4 @@ uuid = { version = "1.23", features = ["v4", "fast-rng", "macro-diagnostics", "s
 
 [dev-dependencies]
 assert_approx_eq = "1.1.0"
+env_logger = "0.11"
