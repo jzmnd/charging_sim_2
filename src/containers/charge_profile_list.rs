@@ -6,7 +6,7 @@ use uuid::Uuid;
 ///
 /// A list of charge profiles including a mapping of charge profile ID to charge profile objects.
 ///
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct ChargeProfileList {
     charge_profiles: Vec<ChargeProfile>,
     charge_profile_map: FxHashMap<Uuid, usize>,

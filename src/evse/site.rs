@@ -10,7 +10,7 @@ use uuid::Uuid;
 ///
 /// Object that represents an EV charging site.
 ///
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Site {
     pub id: Uuid,
     pub name: String,

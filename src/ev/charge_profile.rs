@@ -5,7 +5,7 @@ use uuid::Uuid;
 ///
 /// Single charge profile (SOC, power) datum.
 ///
-#[derive(Debug, Deserialize, PartialEq, PartialOrd)]
+#[derive(Debug, Clone, Deserialize, PartialEq, PartialOrd)]
 pub struct ChargeProfileRecord {
     pub soc: f64,
     pub power: f64,
@@ -25,7 +25,7 @@ pub struct ChargingOutput {
 /// Object that represents a vehicle's charge profile
 /// i.e. power as a function of battery SOC.
 ///
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct ChargeProfile {
     pub id: Uuid,
     pub name: String,
