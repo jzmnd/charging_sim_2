@@ -7,7 +7,7 @@ use uuid::Uuid;
 ///
 /// Object that represents an EV.
 ///
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Vehicle {
     pub id: Uuid,
     pub name: String,

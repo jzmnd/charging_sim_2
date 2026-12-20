@@ -8,7 +8,7 @@ use uuid::Uuid;
 ///
 /// A list of vehicles including a mapping of vehicle ID to vehicle objects.
 ///
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct VehicleList {
     vehicles: Vec<Vehicle>,
     vehicle_map: FxHashMap<Uuid, usize>,

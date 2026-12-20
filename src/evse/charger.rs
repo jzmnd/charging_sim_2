@@ -42,7 +42,7 @@ pub struct ChargerState {
 ///
 /// Object that represents an EV charger.
 ///
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Charger {
     pub id: Uuid,
     pub name: String,
