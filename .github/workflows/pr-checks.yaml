@@ -1,4 +1,4 @@
-name: Rust CI PR Checks
+name: CI PR Checks
 
 on:
   pull_request:
@@ -43,3 +43,34 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Run Test Suite
         run: cargo test --workspace --all-targets
+
+  python:
+    name: Python Bindings
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7
+      - name: Setup Rust Toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          components: clippy, rustfmt
+          cache-workspaces: python
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - name: Rustfmt Check
+        run: cargo fmt --check
+      - name: Run Clippy Lints
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Install Dependencies and Build Extension
+        run: uv sync
+      - name: Ruff Lint
+        run: uv run ruff check .
+      - name: Ruff Format Check
+        run: uv run ruff format --check .
+      - name: Run Python Tests
+        run: uv run pytest

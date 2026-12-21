@@ -1,0 +1,22 @@
+[package]
+name = "charging_sim_2_py"
+version = "0.1.0"
+description = "Python bindings for charging_sim_2."
+edition = "2024"
+publish = false
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+charging_sim_2 = { path = ".." }
+pyo3 = { version = "0.30", features = ["abi3-py311", "uuid"] }
+csv = "1.4"
+rand = "0.10"
+uuid = "1.23"
+
+[profile.release]
+strip = false
+
+[workspace]

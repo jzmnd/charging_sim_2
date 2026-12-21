@@ -127,6 +127,14 @@ All fallible operations return `Result<_, SimulationError>` or `Result<_, Builde
 
 Each subdirectory under `src/` has a sibling `<dir>.rs` file that just `pub mod`s and re-exports the public types (e.g. `src/ev.rs` re-exports `ChargeProfile` and `Vehicle` from `src/ev/`; `src/simulation.rs` re-exports `DiscreteEventSimulation` and `TimeStepSimulation` from `src/simulation/`). Add new modules by following the same pattern: create the file under the dir, then add `pub mod` + `pub use` to the sibling.
 
+## Python bindings
+
+`python/` is a separate pyo3/maturin crate (`charging_sim_2_py`, depends on the core via `path = ".."`, own `[workspace]`) exposing `charging_sim_2._core`, re-exported by the `charging_sim_2` package. It only configures and runs the core; no simulation logic lives in Python. Core world types (`Vehicle`, `Charger`, `Site`, `ChargeProfile`, `VehicleList`, `ChargeProfileList`) derive `Clone` so Python objects can be copied into each simulation and reused. Keep `python/charging_sim_2/_core.pyi` in sync when changing the bindings.
+
+```bash
+cd python && uv sync && uv run maturin develop --release && uv run pytest && uv run ruff check . && uv run ruff format --check .
+```
+
 ## Data and outputs
 
 - `data/example_charge_profile_*.csv` — sample SOC-vs-power curves consumed by `ChargeProfile::from_file`. Format: `soc,power` header, ascending-ish SOC rows; the loader sorts on read.
