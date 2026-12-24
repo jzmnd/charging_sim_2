@@ -200,3 +200,9 @@ def test_vehicle_list_rejects_duplicate_vehicles(profiles):
     v = cs.Vehicle("v", charge_profile_ids=profiles.all_ids())
     with pytest.raises(ValueError, match="more than once"):
         cs.VehicleList([v, v])
+
+
+def test_charge_profile_list_rejects_duplicate_profiles():
+    p = cs.ChargeProfile("p", [(0.0, 10.0)], 60.0)
+    with pytest.raises(ValueError, match="more than once"):
+        cs.ChargeProfileList([p, p])
