@@ -2,6 +2,7 @@ use charging_sim_2::containers::ChargeProfileList as CoreChargeProfileList;
 use charging_sim_2::ev::ChargeProfile as CoreChargeProfile;
 use charging_sim_2::ev::charge_profile::ChargeProfileRecord;
 use pyo3::prelude::*;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
@@ -115,11 +116,18 @@ pub struct ChargeProfileList {
 #[pymethods]
 impl ChargeProfileList {
     #[new]
-    fn new(profiles: Vec<PyRef<'_, ChargeProfile>>) -> Self {
-        let profiles = profiles.iter().map(|p| p.inner.clone()).collect();
-        Self {
-            inner: CoreChargeProfileList::new(profiles),
+    fn new(profiles: Vec<PyRef<'_, ChargeProfile>>) -> PyResult<Self> {
+        let mut seen = HashSet::new();
+        if let Some(dup) = profiles.iter().find(|p| !seen.insert(p.inner.id)) {
+            return Err(value_err(format!(
+                "Charge profile `{}` appears more than once in the list",
+                dup.inner.name
+            )));
         }
+        let profiles = profiles.iter().map(|p| p.inner.clone()).collect();
+        Ok(Self {
+            inner: CoreChargeProfileList::new(profiles),
+        })
     }
 
     fn get_id_by_name(&self, name: &str) -> PyResult<Uuid> {

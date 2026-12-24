@@ -51,10 +51,10 @@ impl ChargeProfileList {
     }
 
     ///
-    /// Fetch all charge profile IDs.
+    /// Fetch all charge profile IDs, in the order the profiles were added.
     ///
     pub fn all_ids(&self) -> Vec<Uuid> {
-        self.charge_profile_map.keys().copied().collect()
+        self.charge_profiles.iter().map(|c| c.id).collect()
     }
 }
 
@@ -71,5 +71,27 @@ impl Extend<ChargeProfile> for ChargeProfileList {
             self.charge_profile_map.insert(profile.id, idx);
             self.charge_profiles.push(profile);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn profile(name: &str) -> ChargeProfile {
+        ChargeProfile::new(name, Vec::new(), 60.0)
+    }
+
+    #[test]
+    fn test_all_ids_follows_insertion_order() {
+        let initial: Vec<ChargeProfile> = (0..10).map(|i| profile(&i.to_string())).collect();
+        let mut expected: Vec<Uuid> = initial.iter().map(|p| p.id).collect();
+        let mut list = ChargeProfileList::new(initial);
+
+        let extra = profile("extra");
+        expected.push(extra.id);
+        list.extend([extra]);
+
+        assert_eq!(list.all_ids(), expected);
     }
 }
