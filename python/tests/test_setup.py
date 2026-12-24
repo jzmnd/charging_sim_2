@@ -178,7 +178,7 @@ def test_invalid_socs_are_rejected(socs, profiles):
     with pytest.raises(ValueError, match="soc_"):
         cs.Vehicle("v", charge_profile_ids=ids, **socs)
     with pytest.raises(ValueError, match="soc_"):
-        cs.VehicleSampler(charge_profile_ids=ids, **socs)
+        cs.VehicleSampler(charge_profile_ids=ids, **socs).sample([0])
 
 
 @pytest.mark.parametrize(
@@ -206,3 +206,12 @@ def test_charge_profile_list_rejects_duplicate_profiles():
     p = cs.ChargeProfile("p", [(0.0, 10.0)], 60.0)
     with pytest.raises(ValueError, match="more than once"):
         cs.ChargeProfileList([p, p])
+
+
+def test_unset_soc_is_sampled_around_the_given_one(profiles):
+    ids = profiles.all_ids()
+    for seed in range(20):
+        high = cs.Vehicle("v", charge_profile_ids=ids, soc_start=0.95, seed=seed)
+        assert high.soc_start == 0.95 < high.soc_target
+        low = cs.Vehicle("v", charge_profile_ids=ids, soc_target=0.1, seed=seed)
+        assert low.soc_start < low.soc_target == 0.1

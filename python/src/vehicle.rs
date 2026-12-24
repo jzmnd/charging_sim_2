@@ -8,7 +8,6 @@ use uuid::Uuid;
 use crate::connector::{connector_name, parse_connectors};
 use crate::error::value_err;
 use crate::rng::make_rng;
-use crate::validate;
 
 /// Vehicle parameters shared by `Vehicle` and `VehicleSampler`.
 /// Anything left as `None` is sampled by the core library at build time.
@@ -33,19 +32,6 @@ struct VehicleParams {
 
 impl VehicleParams {
     fn validate(&self) -> PyResult<()> {
-        if let Some(v) = self.soc_start {
-            validate::soc("soc_start", v)?;
-        }
-        if let Some(v) = self.soc_target {
-            validate::soc("soc_target", v)?;
-        }
-        if let (Some(start), Some(target)) = (self.soc_start, self.soc_target)
-            && start >= target
-        {
-            return Err(value_err(format!(
-                "soc_start ({start}) must be less than soc_target ({target})"
-            )));
-        }
         if let Some(weights) = &self.charge_profile_weights {
             let num_ids = self.charge_profile_ids.as_ref().map(Vec::len);
             if num_ids != Some(weights.len()) {

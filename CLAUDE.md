@@ -91,7 +91,7 @@ The constructor extrapolates flat segments to SOC=0 and SOC=1 if the input data 
 
 `VehicleBuilder` is non-trivial: any of `soc_start`, `soc_target`, `idle_duration_s`, and `charge_profile_id` can be left unset, in which case `build()` samples them:
 
-- SOCs via beta distributions parameterized by mean and `kappa` (concentration); resampled until `target > start` (`distributions/soc_distr.rs`).
+- SOCs via beta distributions parameterized by mean and `kappa` (concentration). `SocSampler::sample` takes any explicit values and samples only the missing ones so that `target > start`; it errors on values outside [0, 1], `start >= target`, or after `MAX_SAMPLE_ATTEMPTS` redraws (`distributions/soc_distr.rs`).
 - Idle duration via gamma distribution (`distributions/time_distr.rs`).
 - Charge profile via weighted or uniform pick from a list of IDs (`distributions/discrete_distr.rs`).
 
