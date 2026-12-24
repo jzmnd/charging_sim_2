@@ -233,7 +233,7 @@ impl<'a> VehicleBuilder<'a> {
             self.soc_kappa_start.unwrap_or(DEFAULT_SOC_KAPPA_START),
             self.soc_kappa_target.unwrap_or(DEFAULT_SOC_KAPPA_TARGET),
         )?;
-        let (soc_start_sampled, soc_target_sampled) = soc_sampler.sample(rng);
+        let (soc_start, soc_target) = soc_sampler.sample(rng, self.soc_start, self.soc_target)?;
 
         let idle_duration_s = match self.idle_duration_s {
             Some(duration) => duration,
@@ -273,8 +273,8 @@ impl<'a> VehicleBuilder<'a> {
         Ok(Vehicle {
             id: Uuid::new_v4(),
             name: name.to_owned(),
-            soc_start: self.soc_start.unwrap_or(soc_start_sampled),
-            soc_target: self.soc_target.unwrap_or(soc_target_sampled),
+            soc_start,
+            soc_target,
             charge_profile_id,
             arrival_time: self.arrival_time.unwrap_or(0),
             idle_duration_s,
