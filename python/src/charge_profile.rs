@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use crate::error::{io_err, value_err};
+use crate::validate;
 
 #[pyclass(frozen, module = "charging_sim_2")]
 #[derive(Clone)]
@@ -55,11 +56,10 @@ impl ChargeProfile {
         if data.is_empty() {
             return Err(value_err("Charge profile data should not be empty"));
         }
-        if data
-            .iter()
-            .any(|(soc, power)| soc.is_nan() || power.is_nan())
-        {
-            return Err(value_err("Charge profile data should not contain NaN"));
+        validate::positive("battery_capacity_kwh", battery_capacity_kwh)?;
+        for &(soc, power) in &data {
+            validate::soc("Charge profile soc", soc)?;
+            validate::positive("Charge profile power", power)?;
         }
         let records = data
             .into_iter()

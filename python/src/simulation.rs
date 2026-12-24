@@ -6,7 +6,7 @@ use pyo3::prelude::*;
 use std::path::PathBuf;
 
 use crate::charge_profile::ChargeProfileList;
-use crate::error::{io_err, runtime_err};
+use crate::error::{io_err, runtime_err, value_err};
 use crate::evse::Site;
 use crate::session::Session;
 use crate::vehicle::VehicleList;
@@ -30,6 +30,12 @@ macro_rules! simulation_class {
                 vehicles: &VehicleList,
                 charge_profiles: &ChargeProfileList,
             ) -> PyResult<Self> {
+                for id in &vehicles.charge_profile_ids {
+                    charge_profiles
+                        .inner
+                        .get_charge_profile(id)
+                        .map_err(value_err)?;
+                }
                 if !$enforces_site_cap && site.inner.site_max_power_kw.is_some() {
                     PyErr::warn(
                         py,

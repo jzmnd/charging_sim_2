@@ -8,6 +8,7 @@ mod evse;
 mod rng;
 mod session;
 mod simulation;
+mod validate;
 mod vehicle;
 
 #[pymodule]

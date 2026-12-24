@@ -139,3 +139,64 @@ def test_site_rejects_duplicate_chargers():
     c = cs.Charger("c")
     with pytest.raises(ValueError, match="more than once"):
         cs.Site("s", [c, c], 0.0, 0.0)
+
+
+@pytest.mark.parametrize(
+    ("data", "capacity"),
+    [
+        ([(0.0, 0.0), (1.0, 0.0)], 60.0),
+        ([(0.0, -1.0)], 60.0),
+        ([(0.0, float("inf"))], 60.0),
+        ([(1.5, 10.0)], 60.0),
+        ([(0.0, 10.0)], 0.0),
+    ],
+    ids=["zero_power", "negative_power", "infinite_power", "soc_out_of_range", "zero_capacity"],
+)
+def test_charge_profile_rejects_out_of_range_values(data, capacity):
+    with pytest.raises(ValueError):
+        cs.ChargeProfile("p", data, capacity)
+
+
+@pytest.mark.parametrize("field", ["max_power_kw", "max_current_a", "voltage"])
+def test_charger_rejects_non_positive_values(field):
+    with pytest.raises(ValueError, match=field):
+        cs.Charger("c", **{field: 0.0})
+
+
+def test_site_rejects_non_positive_power_cap():
+    with pytest.raises(ValueError, match="site_max_power_kw"):
+        cs.Site("s", [cs.Charger("c")], 0.0, 0.0, site_max_power_kw=0.0)
+
+
+@pytest.mark.parametrize(
+    "socs",
+    [{"soc_start": -0.1}, {"soc_target": 80}, {"soc_start": 0.8, "soc_target": 0.2}],
+    ids=["negative", "percentage", "start_above_target"],
+)
+def test_invalid_socs_are_rejected(socs, profiles):
+    ids = profiles.all_ids()
+    with pytest.raises(ValueError, match="soc_"):
+        cs.Vehicle("v", charge_profile_ids=ids, **socs)
+    with pytest.raises(ValueError, match="soc_"):
+        cs.VehicleSampler(charge_profile_ids=ids, **socs)
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [[1.0], [-1.0, 2.0], [0.0, 0.0], [float("nan"), 1.0]],
+    ids=["wrong_length", "negative", "all_zero", "nan"],
+)
+def test_invalid_charge_profile_weights_are_rejected(weights, profiles):
+    with pytest.raises(ValueError, match="charge_profile_weights"):
+        cs.VehicleSampler(charge_profile_ids=profiles.all_ids(), charge_profile_weights=weights)
+
+
+def test_weights_without_ids_are_rejected():
+    with pytest.raises(ValueError, match="charge_profile_weights"):
+        cs.VehicleSampler(charge_profile_weights=[1.0])
+
+
+def test_vehicle_list_rejects_duplicate_vehicles(profiles):
+    v = cs.Vehicle("v", charge_profile_ids=profiles.all_ids())
+    with pytest.raises(ValueError, match="more than once"):
+        cs.VehicleList([v, v])

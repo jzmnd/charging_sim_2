@@ -2,11 +2,13 @@ use charging_sim_2::containers::VehicleList as CoreVehicleList;
 use charging_sim_2::ev::Vehicle as CoreVehicle;
 use charging_sim_2::ev::vehicle::VehicleBuilder;
 use pyo3::prelude::*;
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::connector::{connector_name, parse_connectors};
 use crate::error::value_err;
 use crate::rng::make_rng;
+use crate::validate;
 
 /// Vehicle parameters shared by `Vehicle` and `VehicleSampler`.
 /// Anything left as `None` is sampled by the core library at build time.
@@ -30,6 +32,38 @@ struct VehicleParams {
 }
 
 impl VehicleParams {
+    fn validate(&self) -> PyResult<()> {
+        if let Some(v) = self.soc_start {
+            validate::soc("soc_start", v)?;
+        }
+        if let Some(v) = self.soc_target {
+            validate::soc("soc_target", v)?;
+        }
+        if let (Some(start), Some(target)) = (self.soc_start, self.soc_target)
+            && start >= target
+        {
+            return Err(value_err(format!(
+                "soc_start ({start}) must be less than soc_target ({target})"
+            )));
+        }
+        if let Some(weights) = &self.charge_profile_weights {
+            let num_ids = self.charge_profile_ids.as_ref().map(Vec::len);
+            if num_ids != Some(weights.len()) {
+                return Err(value_err(
+                    "charge_profile_weights needs one weight for each of charge_profile_ids",
+                ));
+            }
+            let valid = weights.iter().all(|w| w.is_finite() && *w >= 0.0)
+                && weights.iter().sum::<f64>() > 0.0;
+            if !valid {
+                return Err(value_err(
+                    "charge_profile_weights must be finite, non-negative and not all zero",
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn configure(&self, builder: &mut VehicleBuilder<'_>) -> PyResult<()> {
         if let Some(v) = self.soc_start {
             builder.soc_start(v);
@@ -136,6 +170,7 @@ impl Vehicle {
             max_queue_length,
             connectors,
         };
+        params.validate()?;
         let mut rng = make_rng(seed);
         let mut builder = CoreVehicle::builder();
         params.configure(&mut builder)?;
@@ -213,16 +248,32 @@ impl Vehicle {
 #[derive(Clone)]
 pub struct VehicleList {
     pub(crate) inner: CoreVehicleList,
+    pub(crate) charge_profile_ids: HashSet<Uuid>,
+}
+
+impl VehicleList {
+    fn from_core(vehicles: Vec<CoreVehicle>) -> Self {
+        let charge_profile_ids = vehicles.iter().map(|v| v.charge_profile_id).collect();
+        Self {
+            inner: CoreVehicleList::new(vehicles),
+            charge_profile_ids,
+        }
+    }
 }
 
 #[pymethods]
 impl VehicleList {
     #[new]
-    fn new(vehicles: Vec<PyRef<'_, Vehicle>>) -> Self {
-        let vehicles = vehicles.iter().map(|v| v.inner.clone()).collect();
-        Self {
-            inner: CoreVehicleList::new(vehicles),
+    fn new(vehicles: Vec<PyRef<'_, Vehicle>>) -> PyResult<Self> {
+        let mut seen = HashSet::new();
+        if let Some(dup) = vehicles.iter().find(|v| !seen.insert(v.inner.id)) {
+            return Err(value_err(format!(
+                "Vehicle `{}` appears more than once in the list; create a separate Vehicle for each",
+                dup.inner.name
+            )));
         }
+        let vehicles = vehicles.iter().map(|v| v.inner.clone()).collect();
+        Ok(Self::from_core(vehicles))
     }
 
     fn __len__(&self) -> usize {
@@ -263,26 +314,26 @@ impl VehicleSampler {
         max_wait_s: Option<u64>,
         max_queue_length: Option<usize>,
         connectors: Vec<String>,
-    ) -> Self {
-        Self {
-            params: VehicleParams {
-                soc_start,
-                soc_target,
-                avg_start_soc,
-                avg_target_soc,
-                soc_kappa_start,
-                soc_kappa_target,
-                charge_profile_id,
-                charge_profile_ids,
-                charge_profile_weights,
-                idle_duration_s,
-                avg_idle_duration_s,
-                idle_duration_shape,
-                max_wait_s,
-                max_queue_length,
-                connectors,
-            },
-        }
+    ) -> PyResult<Self> {
+        let params = VehicleParams {
+            soc_start,
+            soc_target,
+            avg_start_soc,
+            avg_target_soc,
+            soc_kappa_start,
+            soc_kappa_target,
+            charge_profile_id,
+            charge_profile_ids,
+            charge_profile_weights,
+            idle_duration_s,
+            avg_idle_duration_s,
+            idle_duration_shape,
+            max_wait_s,
+            max_queue_length,
+            connectors,
+        };
+        params.validate()?;
+        Ok(Self { params })
     }
 
     /// Build one vehicle per arrival time, named `{name_prefix}{index:05}`.
@@ -311,8 +362,6 @@ impl VehicleSampler {
                 })
                 .collect()
         })?;
-        Ok(VehicleList {
-            inner: CoreVehicleList::new(vehicles),
-        })
+        Ok(VehicleList::from_core(vehicles))
     }
 }

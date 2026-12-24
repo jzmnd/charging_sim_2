@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::connector::{connector_name, parse_connectors};
 use crate::error::value_err;
+use crate::validate;
 
 #[pyclass(frozen, module = "charging_sim_2")]
 #[derive(Clone)]
@@ -24,6 +25,15 @@ impl Charger {
         voltage: Option<f64>,
         connectors: Vec<String>,
     ) -> PyResult<Self> {
+        for (field, value) in [
+            ("max_power_kw", max_power_kw),
+            ("max_current_a", max_current_a),
+            ("voltage", voltage),
+        ] {
+            if let Some(v) = value {
+                validate::positive(field, v)?;
+            }
+        }
         let mut builder = CoreCharger::builder();
         if let Some(v) = max_power_kw {
             builder.max_power_kw(v);
@@ -112,6 +122,7 @@ impl Site {
         }
         let mut inner = CoreSite::new(name, chargers, coordinates);
         if let Some(v) = site_max_power_kw {
+            validate::positive("site_max_power_kw", v)?;
             inner.site_max_power_kw(v);
         }
         Ok(Self { inner })

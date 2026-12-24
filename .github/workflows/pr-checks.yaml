@@ -65,7 +65,7 @@ jobs:
       - name: Rustfmt Check
         run: cargo fmt --check
       - name: Run Clippy Lints
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Install Dependencies and Build Extension
         run: uv sync
       - name: Ruff Lint

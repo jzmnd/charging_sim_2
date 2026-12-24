@@ -1,4 +1,5 @@
 import csv
+import uuid
 
 import pytest
 
@@ -147,3 +148,10 @@ def test_no_warning_without_cap_or_for_timestep(profiles, site, recwarn):
     capped = cs.Site("s", [cs.Charger("c1")], 0.0, 0.0, site_max_power_kw=50.0)
     cs.TimeStepSimulation(capped, explicit_vehicles(profiles), profiles)
     assert len(recwarn) == 0
+
+
+@pytest.mark.parametrize("sim_cls", SIMS)
+def test_unknown_charge_profile_is_rejected_up_front(sim_cls, profiles, site):
+    vehicles = cs.VehicleList([cs.Vehicle("v", charge_profile_id=uuid.uuid4())])
+    with pytest.raises(ValueError, match="charge profile"):
+        sim_cls(site, vehicles, profiles)
