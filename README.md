@@ -34,6 +34,11 @@ cargo run --example run_example_simulation
 
 Logging can be enabled with e.g. `RUST_LOG=info`.
 
+## Python bindings
+
+The simulator can also be set up and run from Python (3.11+).
+See [`python/README.md`](python/README.md) for installation and usage.
+
 ## Random sampling
 
 When using the random samplers to generate vehicles and arrival times the following distributions are implemented.
